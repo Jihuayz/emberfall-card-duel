@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emberfall Card Duel</title>
+<style>
+  :root{
+    --ink:#f6e8d8; --dim:#c9a87c; --gold:#ffb347; --ember:#ff6b35;
+    --tide:#3ec6e0; --grove:#7ed957; --gale:#c792ff;
+    --panel:rgba(24,14,10,.82); --line:rgba(255,179,71,.35);
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  body{
+    font-family:Georgia,'Times New Roman',serif; color:var(--ink);
+    background:
+      radial-gradient(1100px 520px at 50% -10%, #5a2c14 0%, transparent 60%),
+      radial-gradient(900px 600px at 50% 115%, #123a3a 0%, transparent 55%),
+      linear-gradient(180deg,#1a0f0a,#241209 55%,#140b06);
+    min-height:100vh; overflow:hidden; user-select:none;
+  }
+  #app{max-width:1280px; margin:0 auto; padding:14px 22px; height:100vh;
+    display:flex; flex-direction:column}
+  /* ---------- top bar ---------- */
+  #topbar{display:flex; justify-content:space-between; align-items:center}
+  #brand{font-size:21px; letter-spacing:3px; color:var(--gold);
+    text-shadow:0 0 18px rgba(255,107,53,.55)}
+  #brand small{display:block; font-size:11px; letter-spacing:2px; color:var(--dim)}
+  #roundbox{text-align:center; font-size:14px; color:var(--dim)}
+  #roundbox b{color:var(--ink); font-size:19px}
+  #scorebox{text-align:right; font-size:14px; color:var(--dim)}
+  #scorebox b{color:var(--gold); font-size:19px}
+  /* ---------- fighters ---------- */
+  .fighter{display:flex; align-items:center; gap:16px; padding:8px 4px}
+  .avatar{width:64px; height:64px; border-radius:50%; flex:0 0 auto;
+    display:grid; place-items:center; font-size:34px;
+    border:2px solid var(--line);
+    background:radial-gradient(circle at 35% 30%,#6b3a1c,#2a160b);
+    box-shadow:0 0 22px rgba(255,107,53,.35)}
+  .fighter.foe .avatar{background:radial-gradient(circle at 35% 30%,#274b5c,#0d1d26);
+    box-shadow:0 0 22px rgba(62,198,224,.35)}
+  .fname{font-size:20px; letter-spacing:1px}
+  .ftitle{font-size:12px; color:var(--dim); letter-spacing:2px; text-transform:uppercase}
+  .hpwrap{flex:1; max-width:430px}
+  .hpbar{height:18px; border:1px solid var(--line); border-radius:9px;
+    background:rgba(0,0,0,.55); overflow:hidden}
+  .hpfill{height:100%; border-radius:9px; transition:width .55s ease;
+    background:linear-gradient(90deg,#c73e1d,var(--ember),var(--gold))}
+  .fighter.foe .hpfill{background:linear-gradient(90deg,#1d6f8a,var(--tide),#a5ecff)}
+  .hptext{font-size:13px; color:var(--dim); margin-top:3px}
+  .hptext b{color:var(--ink); font-size:15px}
+  .badges{display:flex; gap:8px; font-size:13px}
+  .badge{border:1px solid var(--line); border-radius:14px; padding:3px 11px;
+    background:var(--panel)}
+  .badge.block{color:#a5ecff} .badge.burn{color:#ffb199}
+  .pips{display:flex; gap:5px; align-items:center}
+  .pip{width:17px; height:17px; border-radius:50%; border:1px solid var(--gold);
+    background:radial-gradient(circle at 35% 30%,#ffe2ae,var(--gold) 60%,#9a5b12);
+    box-shadow:0 0 10px rgba(255,179,71,.8)}
+  .pip.off{background:rgba(0,0,0,.5); box-shadow:none; border-color:#6b4d26}
+  .deckinfo{font-size:13px; color:var(--dim); text-align:right; line-height:1.5}
+  .deckinfo b{color:var(--ink)}
+  /* ---------- table ---------- */
+  #table{flex:1; position:relative; border:1px solid var(--line);
+    border-radius:22px; margin:6px 0;
+    background:
+      radial-gradient(720px 300px at 50% 50%, rgba(255,140,60,.14), transparent 65%),
+      repeating-linear-gradient(45deg, rgba(255,255,255,.014) 0 14px, transparent 14px 28px),
+      linear-gradient(180deg,#2e1a0e,#3a2010 50%,#2a170b);
+    box-shadow:inset 0 0 70px rgba(0,0,0,.65)}
+  #foehand{position:absolute; top:14px; left:0; right:0;
+    display:flex; justify-content:center; gap:10px}
+  .cardback{width:74px; height:104px; border-radius:10px;
+    border:2px solid #7a4b21;
+    background:
+      radial-gradient(circle at 50% 42%, rgba(255,179,71,.5), transparent 55%),
+      repeating-linear-gradient(45deg,#4a2410 0 8px,#3a1c0c 8px 16px);
+    display:grid; place-items:center; font-size:30px; color:var(--gold);
+    transform:rotate(var(--tilt,0deg)); box-shadow:0 6px 14px rgba(0,0,0,.5)}
+  #clash{position:absolute; top:47%; left:50%; transform:translate(-50%,-50%);
+    display:flex; align-items:center; gap:26px}
+  #vs{font-size:30px; color:var(--gold); letter-spacing:2px;
+    text-shadow:0 0 16px rgba(255,107,53,.8)}
+  .slot{width:128px; height:178px; border-radius:14px;
+    border:2px dashed rgba(255,179,71,.4); display:grid; place-items:center;
+    color:var(--dim); font-size:13px; text-align:center; padding:10px;
+    background:rgba(0,0,0,.25)}
+  #log{position:absolute; left:16px; bottom:14px; width:330px; font-size:13.5px;
+    line-height:1.55; color:var(--dim)}
+  #log div:last-child{color:var(--ink)}
+  #intent{position:absolute; right:16px; top:14px; width:238px;
+    border:1px solid var(--line); border-radius:14px; padding:11px 14px;
+    background:var(--panel); font-size:13.5px; line-height:1.5}
+  #intent h3{font-size:12px; letter-spacing:2px; color:var(--tide);
+    text-transform:uppercase; margin-bottom:4px}
+  /* ---------- cards ---------- */
+  #hand{display:flex; justify-content:center; gap:14px; padding:10px 0 4px;
+    min-height:196px}
+  .card{width:138px; height:192px; border-radius:14px; position:relative;
+    padding:10px 11px; cursor:pointer; color:#241207;
+    border:2px solid rgba(0,0,0,.45);
+    box-shadow:0 10px 22px rgba(0,0,0,.55);
+    transition:transform .16s ease, box-shadow .16s ease, filter .16s ease;
+    display:flex; flex-direction:column}
+  .card:hover{transform:translateY(-16px) scale(1.045);
+    box-shadow:0 22px 34px rgba(0,0,0,.65), 0 0 24px rgba(255,179,71,.45)}
+  .card.sel{transform:translateY(-22px) scale(1.06);
+    outline:3px solid var(--gold)}
+  .card.cant{filter:grayscale(.75) brightness(.62); cursor:not-allowed}
+  .card.cant:hover{transform:none}
+  .card.ember{background:linear-gradient(165deg,#ffd9a0,#ff9a52 55%,#e85d26)}
+  .card.tide{background:linear-gradient(165deg,#c9f4ff,#62c8e8 55%,#2b84b8)}
+  .card.grove{background:linear-gradient(165deg,#e4ffc9,#93dd6b 55%,#4d9c35)}
+  .card.gale{background:linear-gradient(165deg,#f0ddff,#bd8ff2 55%,#7d4fc4)}
+  .card .cost{position:absolute; top:-11px; left:-11px; width:36px; height:36px;
+    border-radius:50%; display:grid; place-items:center; font-size:19px;
+    font-weight:bold; color:#2a1600; border:2px solid #7a4b00;
+    background:radial-gradient(circle at 35% 30%,#fff3cf,var(--gold) 65%,#c07f1a);
+    box-shadow:0 4px 10px rgba(0,0,0,.5)}
+  .card .key{position:absolute; top:7px; right:9px; font-size:11px;
+    border:1px solid rgba(0,0,0,.4); border-radius:4px; padding:0 5px;
+    background:rgba(255,255,255,.35)}
+  .card .suit{font-size:13px; letter-spacing:2px; text-transform:uppercase;
+    font-weight:bold}
+  .card .art{font-size:52px; text-align:center; margin:6px 0 2px;
+    text-shadow:0 3px 0 rgba(255,255,255,.35)}
+  .card .cname{font-size:17px; font-weight:bold; text-align:center; line-height:1.15}
+  .card .ctext{font-size:13px; text-align:center; line-height:1.35; margin-top:5px}
+  .card .cval{margin-top:auto; text-align:center; font-size:15px; font-weight:bold;
+    border-top:1px solid rgba(0,0,0,.25); padding-top:5px}
+  .card.mini{width:128px; height:178px; cursor:default}
+  .card.mini:hover{transform:none}
+  @keyframes slam{0%{transform:scale(1.35) rotate(-4deg)}100%{transform:scale(1)}}
+  .slam{animation:slam .32s ease}
+  /* ---------- controls / overlays ---------- */
+  #controls{display:flex; justify-content:center; gap:14px; padding:8px 0 2px}
+  button{font-family:inherit; font-size:16px; letter-spacing:1px; cursor:pointer;
+    color:#2a1600; border:2px solid #7a4b00; border-radius:12px;
+    padding:11px 30px; font-weight:bold;
+    background:linear-gradient(180deg,#ffd98a,var(--gold) 55%,#d18a1d);
+    box-shadow:0 6px 16px rgba(0,0,0,.5)}
+  button:hover{filter:brightness(1.08)}
+  button:disabled{filter:grayscale(.8) brightness(.7); cursor:not-allowed}
+  button.ghost{background:var(--panel); color:var(--ink); border-color:var(--line)}
+  #hint{text-align:center; font-size:13px; color:var(--dim); padding-bottom:4px}
+  .overlay{position:fixed; inset:0; display:grid; place-items:center;
+    background:radial-gradient(800px 500px at 50% 40%, rgba(90,44,20,.88), rgba(10,5,2,.96));
+    z-index:5}
+  .overlay[hidden]{display:none}
+  .panel{max-width:760px; text-align:center; padding:38px 48px;
+    border:1px solid var(--line); border-radius:24px; background:var(--panel);
+    box-shadow:0 30px 80px rgba(0,0,0,.7)}
+  .panel h1{font-size:58px; letter-spacing:4px; color:var(--gold);
+    text-shadow:0 0 34px rgba(255,107,53,.75); line-height:1.05}
+  .panel h2{font-size:19px; letter-spacing:5px; color:var(--dim);
+    text-transform:uppercase; margin:8px 0 18px; font-weight:normal}
+  .panel p{font-size:16.5px; line-height:1.65; color:var(--ink)}
+  .suits{display:flex; justify-content:center; gap:26px; margin:20px 0 6px;
+    font-size:14.5px}
+  .suits b{display:block; font-size:27px; margin-bottom:3px}
+  .panel .row{display:flex; gap:14px; justify-content:center; margin-top:24px}
+  .bigscore{font-size:23px; color:var(--gold); margin-top:12px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="topbar">
+    <div id="brand">EMBERFALL<small>CARD DUEL</small></div>
+    <div id="roundbox">ROUND<br><b id="round">1</b></div>
+    <div id="scorebox">DUEL SCORE<br><b id="score">0</b></div>
+  </div>
+
+  <div class="fighter foe">
+    <div class="avatar">🌊</div>
+    <div><div class="fname">Maren, the Tide Warden</div>
+      <div class="ftitle">Keeper of the drowned gate</div></div>
+    <div class="hpwrap"><div class="hpbar"><div class="hpfill" id="foehp"></div></div>
+      <div class="hptext">Life <b id="foehptext">34 / 34</b></div></div>
+    <div class="badges" id="foebadges"></div>
+    <div class="deckinfo">Deck <b id="foedeck">19</b><br>Hand <b id="foehandn">5</b></div>
+  </div>
+
+  <div id="table">
+    <div id="foehand"></div>
+    <div id="intent"><h3>Warden's intent</h3><div id="intenttext"></div></div>
+    <div id="clash">
+      <div class="slot" id="slot-foe">The Warden<br>answers here</div>
+      <div id="vs">VS</div>
+      <div class="slot" id="slot-you">Your last<br>card lands here</div>
+    </div>
+    <div id="log"></div>
+  </div>
+
+  <div class="fighter">
+    <div class="avatar">🔥</div>
+    <div><div class="fname">You, the Ember Adept</div>
+      <div class="ftitle">Last spark of the ash court</div></div>
+    <div class="hpwrap"><div class="hpbar"><div class="hpfill" id="youhp"></div></div>
+      <div class="hptext">Life <b id="youhptext">30 / 30</b></div></div>
+    <div class="badges" id="youbadges"></div>
+    <div><div class="ftitle" style="margin-bottom:4px">Ember energy</div>
+      <div class="pips" id="pips"></div></div>
+    <div class="deckinfo">Deck <b id="youdeck">19</b><br>Discard <b id="youdiscard">0</b></div>
+  </div>
+
+  <div id="hand"></div>
+  <div id="controls">
+    <button id="endturn">End turn ⏎</button>
+    <button id="restart" class="ghost">Restart duel</button>
+  </div>
+  <div id="hint">Click a card — or press 1–5 — to play it. Space ends your turn. Every card you play is answered by the Warden.</div>
+</div>
+
+<div class="overlay" id="title">
+  <div class="panel">
+    <h1>EMBERFALL</h1>
+    <h2>Card Duel</h2>
+    <p>The ash court has fallen and the Tide Warden holds its gate. Duel her
+       card for card: spend ember energy, chain suits for combo sparks, stack
+       block against her telegraphed intent, and burn her life from 34 to 0
+       before your own 30 run out.</p>
+    <div class="suits">
+      <div><b style="color:var(--ember)">◆</b>Ember<br>strike &amp; burn</div>
+      <div><b style="color:var(--tide)">●</b>Tide<br>block &amp; draw</div>
+      <div><b style="color:var(--grove)">♣</b>Grove<br>mend &amp; grow</div>
+      <div><b style="color:var(--gale)">▲</b>Gale<br>flurry &amp; cycle</div>
+    </div>
+    <p style="color:var(--dim); font-size:14.5px">Playing two cards of the same suit in one turn
+       sparks a combo: +2 damage, +2 block, or +2 life by suit.</p>
+    <div class="row"><button id="start">Begin the duel</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="end" hidden>
+  <div class="panel">
+    <h1 id="endtitle">VICTORY</h1>
+    <h2 id="endsub">The gate stands open</h2>
+    <p id="endtext"></p>
+    <div class="bigscore" id="endscore"></div>
+    <div class="row"><button id="again">Duel again</button></div>
+  </div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
